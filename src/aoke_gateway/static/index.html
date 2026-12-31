@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>澳科协议网关 · 运行控制台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">AQ</span><div><strong>澳科协议网关</strong><span>RS-232 → MODBUS RTU / RS-485</span></div></div>
+    <div class="header-status"><span id="connection" class="badge neutral">正在连接服务</span><span id="clock">--:--:--</span></div>
+  </header>
+  <main>
+    <section class="page-heading"><div><div class="eyebrow">GATEWAY CONSOLE</div><h1>网关运行控制台</h1><p>两路独立采集，汇总 18 个罐，通过一路 RS-485 只读输出。</p></div><div class="protocol-tag"><strong>04</strong><span>3 区输入寄存器<br>30001 — 30108 · FLOAT32 ABCD</span></div></section>
+    <div id="error" role="alert" class="error-banner" hidden></div>
+    <div class="workspace">
+      <aside class="panel config-panel">
+        <div class="panel-heading"><h2>连接配置</h2><button id="refresh-ports" class="text-button" type="button">刷新串口</button></div>
+        <p id="port-note" class="hint">正在读取本机串口…</p>
+        <datalist id="port-list"></datalist>
+        <form id="config-form">
+          <fieldset id="settings-fields">
+            <section class="config-section"><h3><span class="channel-number">1</span> 控制台一 <small>RS-232 输入</small></h3>
+              <label for="source-1">输入串口</label><input id="source-1" list="port-list" placeholder="选择或输入 COM 口 / 设备路径" autocomplete="off" required>
+              <label for="map-1">本机罐号 : 现场罐号</label><textarea id="map-1" rows="2" placeholder="例如 1:1,2:2（填写完整映射）" required></textarea>
+            </section>
+            <section class="config-section"><h3><span class="channel-number">2</span> 控制台二 <small>RS-232 输入</small></h3>
+              <label for="source-2">输入串口</label><input id="source-2" list="port-list" placeholder="选择或输入 COM 口 / 设备路径" autocomplete="off" required>
+              <label for="map-2">本机罐号 : 现场罐号</label><textarea id="map-2" rows="2" placeholder="与第一路合计覆盖现场 1～18 号罐" required></textarea>
+              <button id="example-maps" class="text-button" type="button">填入 9＋9 示例映射</button>
+              <p class="hint">按现场分配修改，两路必须覆盖 18 罐且不重复。232 固定 9600 / 8N1。</p>
+            </section>
+            <section class="config-section"><h3><span class="channel-number output-number">↗</span> Modbus 输出 <small>RS-485 从站</small></h3>
+              <label for="modbus-port">输出串口</label><input id="modbus-port" list="port-list" placeholder="第三个独立串口" autocomplete="off" required>
+              <div class="form-grid"><div><label for="unit">从站地址</label><input id="unit" type="number" min="1" max="247" step="1" value="1" required></div><div><label for="baudrate">波特率</label><input id="baudrate" type="number" min="300" max="115200" step="1" value="9600" required></div><div><label for="parity">校验位</label><select id="parity"><option value="N">N · 无校验</option><option value="E">E · 偶校验</option><option value="O">O · 奇校验</option></select></div><div><label for="stopbits">停止位 / 8 数据位</label><select id="stopbits"><option value="1">1 位</option><option value="2">2 位</option></select></div></div>
+            </section>
+            <details class="advanced"><summary>采集与失效时间设置</summary><div class="form-grid"><div><label for="timeout">响应超时 / 秒</label><input id="timeout" type="number" min="0.01" step="any" value="2" required></div><div><label for="poll">轮询间隔 / 秒</label><input id="poll" type="number" min="0.01" step="any" value="2" required></div><div><label for="stale">缓存超龄 / 秒</label><input id="stale" type="number" min="0.01" step="any" value="10" required></div></div><p class="hint">轮询间隔为每轮采集结束后的等待时间。</p></details>
+          </fieldset>
+          <div class="actions"><button id="start" class="primary" type="submit" disabled>启动网关</button><button id="stop" class="secondary" type="button" disabled>停止</button></div>
+          <p id="config-note" class="hint">配置仅保留于本次服务进程，关闭后需重新填写。</p>
+        </form>
+      </aside>
+      <div class="monitor-column">
+        <section class="status-grid" aria-label="通信状态">
+          <article class="panel status-card"><div class="status-top"><span>控制台一 · 232</span><span id="source-status-1" class="badge neutral">未运行</span></div><strong id="source-port-1" class="port-text">未配置</strong><p id="source-detail-1">等待启动采集</p><div class="status-foot" id="source-time-1">控制台时间 --</div></article>
+          <article class="panel status-card"><div class="status-top"><span>控制台二 · 232</span><span id="source-status-2" class="badge neutral">未运行</span></div><strong id="source-port-2" class="port-text">未配置</strong><p id="source-detail-2">等待启动采集</p><div class="status-foot" id="source-time-2">控制台时间 --</div></article>
+          <article class="panel status-card output-card"><div class="status-top"><span>Modbus · 485</span><span id="output-status" class="badge neutral">未运行</span></div><strong id="output-port" class="port-text">未配置</strong><p id="output-detail">等待启动从站</p><div class="status-foot" id="output-time">接收片段 0 / 发送报文 0</div></article>
+        </section>
+        <section class="panel tank-panel">
+          <div class="panel-heading tank-heading"><div><h2>18 罐实时数据 <span id="valid-count" class="count-tag">0 / 18 有效</span></h2><p class="hint" id="data-origin">读取网关实际缓存 · 源值未换算 · 页面每秒刷新</p></div><span id="gateway-state" class="badge neutral">未启动</span></div>
+          <div class="table-scroll"><table><thead><tr><th>现场罐号</th><th>来源 / 本机罐号</th><th>油高<small>3 区地址</small></th><th>水高<small>3 区地址</small></th><th>温度<small>3 区地址</small></th><th>数据状态</th><th>数据年龄</th></tr></thead><tbody id="tank-rows"></tbody></table></div>
+          <div class="table-note"><span class="legend-dot"></span> 无效数据在 485 端输出 NaN；正常零值显示为 0。停止网关后不再提供 RTU 应答。</div>
+        </section>
+        <section class="panel log-panel"><div class="panel-heading"><h2>运行日志 <span class="small-label">最近 300 条</span></h2><label class="follow-label"><input id="follow-log" type="checkbox" checked> 自动滚动</label></div><div id="logs" class="log-content" role="log" aria-label="网关运行日志"><p class="log-empty">启动网关后，将在这里显示采集结果和异常原因。</p></div></section>
+        <footer>本网关由主站发起 04 查询后应答。485 串口打开不等于已经与 PLC 联通，请结合收发计数和主站实际读值确认。</footer>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

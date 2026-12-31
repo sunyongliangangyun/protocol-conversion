@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aoke-modbus-gateway"
+version = "0.1.0"
+description = "青岛澳科 RS-232 实时库存转 Modbus RTU RS-485"
+requires-python = ">=3.10"
+dependencies = [
+    "pymodbus[serial]==3.11.4",
+    "pyserial==3.5",
+]
+
+[project.scripts]
+aoke-modbus = "aoke_gateway.app:main"
+aoke-modbus-web = "aoke_gateway.web:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aoke_gateway = ["static/*"]
